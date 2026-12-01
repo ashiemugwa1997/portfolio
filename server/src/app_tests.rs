@@ -95,6 +95,25 @@ async fn every_response_has_security_headers() {
 }
 
 #[tokio::test]
+async fn pages_carry_a_fresh_nonce_and_report_violations() {
+    let s = site();
+    let (_, a, _) = send(&s, get("/")).await;
+    let (_, b, _) = send(&s, get("/")).await;
+    let csp = a["content-security-policy"].to_str().unwrap();
+    assert!(csp.contains("'nonce-") && csp.contains("'wasm-unsafe-eval'") && csp.ends_with("report-uri /api/csp-report"));
+    assert_ne!(a["content-security-policy"], b["content-security-policy"]);
+    let (_, js, _) = send(&s, get("/assets/app.js")).await;
+    assert!(!js["content-security-policy"].to_str().unwrap().contains("nonce"));
+
+    let report = req("POST", "/api/csp-report", "10.0.0.1:1")
+        .header("content-type", "application/csp-report")
+        .header("origin", "http://site.test")
+        .body(Body::from(r#"{"csp-report":{"violated-directive":"script-src","blocked-uri":"inline"}}"#))
+        .unwrap();
+    assert_eq!(send(&s, report).await.0, StatusCode::NO_CONTENT);
+}
+
+#[tokio::test]
 async fn valid_message_is_saved() {
     let s = site();
     let (status, _, _) = send(&s, contact(r#"{"name":" Rudo ","email":"rudo@example.com","message":"Hello"}"#)).await;

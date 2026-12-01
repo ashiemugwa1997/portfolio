@@ -13,7 +13,8 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use contact_guard::{Form, Submission, Verdict};
 use serde_json::json;
-use tower_bulwark::{Bulwark, ClientIp, Rejection, RequestView};
+use axum::body::Bytes;
+use tower_phalanx::{ClientIp, CspMode, Phalanx, Rejection, Report, ReportCollector, RequestView};
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::compression::CompressionLayer;
 use tower_http::limit::RequestBodyLimitLayer;
@@ -27,6 +28,14 @@ use crate::store::{ClientKey, Store};
 /// Wasm needs this on top of the strict default.
 const CSP: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; \
 font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+
+/// The page policy: the same, with a fresh nonce for any inline script.
+const PAGE_CSP: &str = "default-src 'self'; script-src 'self' 'nonce-{nonce}' 'wasm-unsafe-eval'; style-src 'self'; \
+img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; \
+form-action 'self'";
+
+/// Where browsers post policy violations.
+const CSP_REPORTS: &str = "/api/csp-report";
 
 pub struct Options {
     pub static_dir: PathBuf,
@@ -46,6 +55,7 @@ pub struct App<S> {
     notifier: Notifier,
     per_ip: Limiter<IpAddr>,
     site_daily: Limiter<()>,
+    csp_reports: ReportCollector,
 }
 
 impl<S: Store> App<S> {
@@ -57,23 +67,29 @@ impl<S: Store> App<S> {
             notifier,
             per_ip: Limiter::new(PER_SENDER_HOURLY as usize, Duration::from_secs(3600)),
             site_daily: Limiter::new(SITE_DAILY as usize, Duration::from_secs(86_400)),
+            csp_reports: ReportCollector::default(),
         }
     }
 
     pub fn router(self, opts: &Options) -> Router {
-        let mut guard = Bulwark::builder()
-            .csp(CSP)
-            .trust_proxy(opts.trust_proxy)
-            .rate_limit(opts.rate_limit.max(1), Duration::from_secs(60))
-            .rule(deny_dotfiles);
-        if opts.https {
-            guard = guard.hsts(Duration::from_secs(63_072_000));
-        }
+        let (https, trust_proxy, per_minute) = (opts.https, opts.trust_proxy, opts.rate_limit.max(1));
+        let guard = Phalanx::builder()
+            .bulwark(|b| {
+                let b = b.csp(CSP).trust_proxy(trust_proxy).rate_limit(per_minute, Duration::from_secs(60)).rule(deny_dotfiles);
+                if https {
+                    b.hsts(Duration::from_secs(63_072_000))
+                } else {
+                    b
+                }
+            })
+            .csp_nonce(PAGE_CSP, CspMode::Enforce)
+            .csp_report_uri(CSP_REPORTS);
 
         let api = Router::new()
             .route("/healthz", get(|| async { "ok" }))
             .route("/api/profile", get(profile::<S>))
             .route("/api/contact", post(contact::<S>))
+            .route(CSP_REPORTS, post(csp_report::<S>))
             .route("/api/*rest", get(not_found).post(not_found))
             .with_state(Arc::new(self));
 
@@ -165,6 +181,16 @@ async fn contact<S: Store>(
     }
     app.notifier.notify(msg);
     (StatusCode::ACCEPTED, Json(json!({ "status": "received" }))).into_response()
+}
+
+/// Browsers post policy violations here; each distinct one is logged once an hour.
+async fn csp_report<S: Store>(State(app): State<Arc<App<S>>>, body: Bytes) -> StatusCode {
+    match app.csp_reports.ingest(&body) {
+        Report::New { body } | Report::Unreadable { body } => tracing::warn!("csp violation: {body}"),
+        Report::Returned { body, repeats } => tracing::warn!("csp violation (again; {repeats} repeats last hour): {body}"),
+        _ => {}
+    }
+    StatusCode::NO_CONTENT
 }
 
 // ── Static site ─────────────────────────────────────────────────────────────

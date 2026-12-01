@@ -6,7 +6,7 @@
   "summary": [
     "I build and run enterprise software for critical institutions in Zimbabwe. Since February 2022 I have been Lead Programmer at ZESA Holdings (ZETDC), where I lead a team of eight developers and own the architecture and operation of the Business Excellence System, used by more than 8,000 people nationally.",
     "My work covers the full life of a system: designing business workflows, building web, mobile and API solutions, testing them, releasing them, securing them, tuning their performance and supporting them in production.",
-    "Outside work I write open-source Rust: five crates on crates.io and an npm package, built to the same standard as production code, with property tests, benchmarks against the popular alternatives, CI on Linux, Windows and macOS, and a security policy."
+    "Outside work I write open-source Rust: six crates on crates.io and an npm package, built to the same standard as production code, with property tests, benchmarks against the popular alternatives, CI on Linux, Windows and macOS, and a security policy."
   ],
   "links": [
     {
@@ -130,6 +130,9 @@
           "name": "Security and performance",
           "items": [
             "Led remediation of an external EY penetration test, closing an anonymous API endpoint and 195 pages reachable without sign-in.",
+            "Hardened sign-in: a lockout that holds when many guesses arrive at once (proved at exactly the limit under parallel load), a per-account ceiling against password spraying, sign-in messages that no longer read as an outage, and a forced change for anyone still on a shared default password.",
+            "Locked uploaded files to signed-in users and sandboxed uploaded HTML and SVG so they cannot run scripts; closed object-level access gaps so records outside a user's reach answer as not found.",
+            "Moved the platform to an enforced Content Security Policy with a fresh nonce on every page and deduplicated violation reporting, and closed open redirects after sign-in.",
             "Rolled out SAML single sign-on on the platform and the outage management system.",
             "Fixed a query that pinned the production database's cores, and cut one permission lookup from about 900 queries to 8."
           ]
@@ -203,6 +206,13 @@
       "context": "An external EY penetration test required remediation.",
       "action": "Led the remediation and enforced login across the platform.",
       "result": "Closed an anonymous API endpoint and 195 pages reachable without sign-in."
+    },
+    {
+      "id": "phalanx",
+      "title": "Turning security fixes into a reusable layer",
+      "context": "The hardening done after penetration tests lived inside one Django codebase, where no other project could use it.",
+      "action": "Rebuilt it as tower-phalanx, one tower layer for Rust web apps: headers, CSRF, CSP nonces and reports, sign-in required by default, forced password change, a burst-safe lockout, known-password checks, locked-down uploads, safe redirects and token revocation. Three independent reviews (security, ease of use, correctness) went through it before release, and every finding was fixed and covered by a test.",
+      "result": "Two lines secure a new axum app; this site runs on it. A 40-thread burst gets exactly the allowed number of password checks."
     },
     {
       "id": "data",
@@ -319,13 +329,18 @@
       "href": "https://crates.io/crates/tower-bulwark"
     },
     {
+      "name": "tower-phalanx (Rust crate)",
+      "detail": "Secure-by-default layer for axum and tower: CSP nonces and violation reports, sign-in required everywhere, forced password change, a lockout that holds under bursts, known-password checks, locked-down uploads, safe redirects and token revocation.",
+      "href": "https://github.com/ashiemugwa1997/portfolio/tree/main/crates/tower-phalanx"
+    },
+    {
       "name": "contact-guard (Rust crate)",
       "detail": "Contact-form validation, honeypot and email composition that cannot be header-injected, with optional lettre output.",
       "href": "https://crates.io/crates/contact-guard"
     },
     {
       "name": "This portfolio",
-      "detail": "Rust server (axum, sqlx, MySQL) with the site held in memory, a React front end and the Ctrl+K search in WebAssembly; fuzz-tested, load-tested at 5,000+ requests a second.",
+      "detail": "Rust server (axum, sqlx, MySQL) behind tower-phalanx with the site held in memory, a React front end and the Ctrl+K search in WebAssembly; fuzz-tested, load-tested at 5,000+ requests a second.",
       "href": "https://github.com/ashiemugwa1997/portfolio"
     },
     {

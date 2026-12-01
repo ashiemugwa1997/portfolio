@@ -19,7 +19,7 @@ rustls = ["lettre/tokio1-rustls-tls"]
 
 [dependencies]
 contact-guard = { path = "../crates/contact-guard", features = ["serde", "lettre"] }
-tower-bulwark = { path = "../crates/tower-bulwark" }
+tower-phalanx = { path = "../crates/tower-phalanx" }
 windowgate = { path = "../crates/windowgate" }
 
 axum = { version = "0.7.9", default-features = false, features = ["json", "tokio", "http1"] }
