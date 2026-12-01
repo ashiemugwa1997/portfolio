@@ -28,11 +28,11 @@ jobs:
       - name: Tests
         run: cargo test --workspace
       - name: Crates with every feature
-        run: cargo test -p windowgate -p contact-guard -p tower-cross-origin -p tower-bulwark -p fuzzrank --all-features
+        run: cargo test -p windowgate -p contact-guard -p tower-cross-origin -p tower-bulwark -p tower-phalanx -p fuzzrank --all-features
       - name: Crates with no default features
         shell: bash
         run: |
-          for c in windowgate contact-guard tower-cross-origin tower-bulwark fuzzrank; do
+          for c in windowgate contact-guard tower-cross-origin tower-bulwark tower-phalanx fuzzrank; do
             cargo clippy -p "$c" --all-targets --no-default-features -- -D warnings
             cargo clippy -p "$c" --all-targets --all-features -- -D warnings
           done

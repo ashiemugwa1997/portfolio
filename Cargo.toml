@@ -6,6 +6,7 @@ members = [
     "crates/tower-bulwark",
     "crates/contact-guard",
     "crates/tower-cross-origin",
+    "crates/tower-phalanx",
     "engine",
     "server",
     "benches/fuzzrank-bench",
