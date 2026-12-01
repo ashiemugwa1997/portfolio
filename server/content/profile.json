@@ -331,7 +331,7 @@
     {
       "name": "tower-phalanx (Rust crate)",
       "detail": "Secure-by-default layer for axum and tower: CSP nonces and violation reports, sign-in required everywhere, forced password change, a lockout that holds under bursts, known-password checks, locked-down uploads, safe redirects and token revocation.",
-      "href": "https://github.com/ashiemugwa1997/portfolio/tree/main/crates/tower-phalanx"
+      "href": "https://crates.io/crates/tower-phalanx"
     },
     {
       "name": "contact-guard (Rust crate)",
