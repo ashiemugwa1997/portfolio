@@ -1,6 +1,6 @@
 [package]
 name = "windowgate"
-version = "0.2.1"
+version = "0.2.2"
 description = "Sliding-window rate limiter per key with bounded memory; optional Redis and MySQL backends shared across servers, and a tower layer. No dependencies by default."
 readme = "README.md"
 keywords = ["rate-limit", "throttle", "sliding-window", "security", "dos"]
@@ -15,11 +15,15 @@ homepage.workspace = true
 [features]
 mysql = ["dep:sqlx"]
 redis = ["dep:redis"]
+# TLS on rustls + aws-lc-rs, which offers post-quantum key exchange (X25519MLKEM768) first
+mysql-tls = ["mysql", "sqlx/tls-rustls-aws-lc-rs"]
+redis-tls = ["redis", "redis/tokio-rustls-comp", "redis/tls-rustls-webpki-roots", "dep:rustls"]
 tower = ["dep:http", "dep:tower-layer", "dep:tower-service"]
 
 [dependencies]
 http = { version = "1.1", optional = true }
 redis = { version = "1.8", default-features = false, features = ["tokio-comp", "connection-manager", "script"], optional = true }
+rustls = { version = "0.23.48", default-features = false, features = ["aws-lc-rs", "prefer-post-quantum", "std", "tls12"], optional = true }
 sqlx = { version = "0.9.0", default-features = false, features = ["mysql", "runtime-tokio"], optional = true }
 tower-layer = { version = "0.3", optional = true }
 tower-service = { version = "0.3", optional = true }

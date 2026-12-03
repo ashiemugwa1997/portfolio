@@ -196,6 +196,8 @@ let app = Router::new()
 
 The crate supports Rust 1.88 (its RustCrypto and getrandom dependencies need it). No `unsafe` code.
 
+**Post-quantum:** nothing here uses public-key cryptography. Nonces come from the operating system's random source, and the hashes are SHA-256, HMAC and PBKDF2 at 256 bits, all of which hold up against quantum computers. Protecting the traffic itself is the TLS layer's job. Terminate TLS somewhere that offers X25519MLKEM768 (Caddy 2.10+, nginx with OpenSSL 3.5+, rustls with aws-lc-rs, Cloudflare), and HSTS (`.bulwark(|b| b.hsts(..))`) keeps browsers on it.
+
 ## Related crates
 
 - `tower-helmet` and `axum-csp` stop at headers.

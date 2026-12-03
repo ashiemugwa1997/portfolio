@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Features `mysql-tls` and `redis-tls`: TLS to a remote MySQL or Redis on rustls with aws-lc-rs, which offers post-quantum key exchange (X25519MLKEM768) first. Off by default; the default build still has no dependencies.
+
 ## 0.2.1
 
 - `RedisBackend` (feature `redis`): sliding-window limits in Redis, one atomic Lua script per hit (prune, count, add) on a sorted set, timed by the Redis server's clock; keys expire on their own. A burst of 60 concurrent hits lets exactly the limit through (tested against Redis in CI). The `redis` feature needs Rust 1.88, like the redis crate.

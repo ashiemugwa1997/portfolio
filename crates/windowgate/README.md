@@ -36,6 +36,8 @@ use windowgate::RedisBackend;
 let api = RedisBackend::connect(redis::Client::open("redis://127.0.0.1/")?, "api", 120, Duration::from_secs(60)).await?;
 ```
 
+When the database is on another machine, turn on `mysql-tls` or `redis-tls` (use a `rediss://` URL, or `ssl-mode=required` / `verify-identity` for MySQL): TLS runs on rustls with aws-lc-rs, which offers post-quantum key exchange (X25519MLKEM768) first, so limiter traffic recorded today cannot be decrypted later by a quantum computer.
+
 Both use the server's clock, so instances with drifting clocks agree. Refused hits never extend the wait, and a burst never gets more than the limit through (tested with 40 concurrent hits against MySQL 8.4 and 60 against Redis). Anything else (Postgres, DynamoDB) is one trait method: `Backend::hit`.
 
 ## Tower / axum (feature `tower`)

@@ -188,3 +188,12 @@ mod redis_backend {
         assert_eq!(allowed, 5, "an atomic script lets exactly the limit through");
     }
 }
+
+#[cfg(feature = "redis-tls")]
+#[test]
+fn redis_tls_offers_post_quantum_key_exchange_first() {
+    // the redis client builds its TLS config from the process default provider
+    let _ = rustls::ClientConfig::builder();
+    let provider = rustls::crypto::CryptoProvider::get_default().expect("one rustls provider from the features");
+    assert_eq!(provider.kx_groups[0].name(), rustls::NamedGroup::X25519MLKEM768);
+}

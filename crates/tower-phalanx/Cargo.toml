@@ -1,6 +1,6 @@
 [package]
 name = "tower-phalanx"
-version = "0.1.0"
+version = "0.1.1"
 description = "Hardening for tower and axum web apps in one layer: security headers, CSRF, rate limits, CSP nonces and violation reports, sign-in required by default, forced password change, burst-safe sign-in lockout, known-password checks, locked-down uploads, safe redirects and token revocation."
 readme = "README.md"
 keywords = ["security", "tower", "axum", "csp", "authentication"]
