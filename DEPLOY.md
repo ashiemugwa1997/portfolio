@@ -27,6 +27,17 @@ Then run the server with `HTTPS=1` (sends HSTS) and `TRUST_PROXY=1` (reads the v
 
 `deploy/portfolio.service` runs it under systemd as an unprivileged user, sandboxed, listening only on `127.0.0.1`.
 
+### Post-quantum
+
+Every connection uses hybrid post-quantum key exchange, so traffic recorded today cannot be decrypted by a future quantum computer:
+
+- **Web:** Caddy 2.10+ offers X25519MLKEM768 first (`provision.sh` installs Caddy from its own repo, because Ubuntu's 2.6 cannot); nginx gets it from `ssl_ecdh_curve` with OpenSSL 3.5+. Behind Cloudflare, the edge and the edge-to-origin link both pick it automatically; set the edge minimum to TLS 1.3, since TLS 1.2 has no post-quantum option.
+- **SMTP:** the default `native-tls` build uses the system OpenSSL (3.5+ offers ML-KEM); the `rustls` feature uses the aws-lc-rs provider for the same reason.
+- **SSH:** `KexAlgorithms` puts `mlkem768x25519-sha256` first (OpenSSH 9.9+ on both ends).
+- **Backups:** encrypted with age 1.4 to a post-quantum recipient in `/etc/portfolio/backup.recipient`. Make the key on your own machine (`age-keygen -o backup-pq.key`, then `age-keygen -y backup-pq.key` for the recipient), keep a copy offline, and point `pull-backups.sh` at it with `PORTFOLIO_BACKUP_KEY`. Restore: `age -d -i backup-pq.key portfolio-DATE.sql.gz.age | gunzip | mysql portfolio`.
+
+Certificates and SSH keys still sign with classical algorithms: there are no browser-trusted post-quantum certificates or OpenSSH post-quantum keys yet.
+
 ## 2. Database on another machine
 
 Connections are always encrypted. When the database is not on the same machine, the server also checks its certificate names the host (`VerifyIdentity`). If the database uses a private certificate authority, set `MYSQL_SSL_CA=/path/to/ca.pem`. An explicit `ssl-mode=` in the connection string overrides this.

@@ -36,6 +36,9 @@ jobs:
             cargo clippy -p "$c" --all-targets --no-default-features -- -D warnings
             cargo clippy -p "$c" --all-targets --all-features -- -D warnings
           done
+      - name: Server with rustls on aws-lc-rs (post-quantum SMTP TLS)
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo clippy -p portfolio-server --all-targets --no-default-features --features rustls -- -D warnings
 
   mysql:
     runs-on: ubuntu-latest

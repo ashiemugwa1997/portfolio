@@ -35,6 +35,7 @@ My portfolio site. The front end is React; everything behind it is Rust, split i
 | Slow or idle clients | 5 s header deadline, 15 s request timeout, 16 KB body limit, 512 connections at most. |
 | Path traversal, dotfiles | Static files answered from an in-memory map; dotfiles never loaded and refused by a rule. |
 | Secrets | `.env` is git-ignored; any secret can come from a file; database traffic is always encrypted and a remote database must present a valid certificate. |
+| Harvest now, decrypt later | Post-quantum key exchange (X25519MLKEM768) on every link: visitor to Cloudflare, Cloudflare to Caddy, SMTP to the mail relay, SSH (`mlkem768x25519-sha256`); nightly backups encrypted to an ML-KEM age key whose private half never touches the server. Certificates and SSH keys still sign classically: no post-quantum option exists for them yet. |
 | Unknown inputs | Property tests: tens of thousands of random and hostile inputs against every crate and the HTTP routes. |
 | Vulnerable dependencies | `cargo audit` (one documented, non-compiled exception in `.cargo/audit.toml`) and `npm audit`: 0 findings. |
 

@@ -20,6 +20,22 @@ if ! swapon --show | grep -q /swapfile; then
 fi
 sysctl -q vm.swappiness=10 && echo 'vm.swappiness=10' > /etc/sysctl.d/90-swap.conf
 
+echo "== Caddy from its own repo: Ubuntu's 2.6 has no post-quantum TLS, 2.10+ offers X25519MLKEM768 first"
+CADDY_KEYRING=/usr/share/keyrings/caddy-stable-archive-keyring.gpg
+if [ ! -s "$CADDY_KEYRING" ]; then
+  curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key | gpg --dearmor -o "$CADDY_KEYRING"
+fi
+echo "deb [signed-by=$CADDY_KEYRING] https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main" \
+  > /etc/apt/sources.list.d/caddy-stable.list
+cat > /etc/apt/preferences.d/caddy <<'EOF'
+Package: caddy
+Pin: origin dl.cloudsmith.io
+Pin-Priority: 1001
+EOF
+cat > /etc/apt/apt.conf.d/51portfolio-caddy <<'EOF'
+Unattended-Upgrade::Origins-Pattern { "origin=cloudsmith/caddy/stable"; };
+EOF
+
 echo "== packages"
 apt-get update -q
 apt-get -yq full-upgrade
@@ -27,8 +43,25 @@ apt-get -yq install mysql-server caddy ufw fail2ban unattended-upgrades \
   build-essential pkg-config libssl-dev git curl ca-certificates
 dpkg-reconfigure -f noninteractive unattended-upgrades
 
-echo "== ssh: keys only"
+echo "== age (post-quantum backup encryption; Ubuntu's 1.2 has no ML-KEM keys)"
+AGE_VERSION=v1.4.0
+AGE_SHA256=63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+if ! /usr/local/bin/age --version 2>/dev/null | grep -qx "$AGE_VERSION"; then
+  tmp=$(mktemp -d)
+  curl -sSLf -o "$tmp/age.tar.gz" "https://github.com/FiloSottile/age/releases/download/$AGE_VERSION/age-$AGE_VERSION-linux-amd64.tar.gz"
+  echo "$AGE_SHA256  $tmp/age.tar.gz" | sha256sum -c --quiet
+  tar -xzf "$tmp/age.tar.gz" -C "$tmp"
+  install -m 755 "$tmp/age/age" "$tmp/age/age-inspect" /usr/local/bin/
+  rm -rf "$tmp"
+fi
+
+echo "== ssh: keys only, post-quantum key exchange first"
+cat > /etc/ssh/sshd_config.d/05-ports.conf <<'EOF'
+Port 22
+Port 2222
+EOF
 cat > /etc/ssh/sshd_config.d/10-portfolio.conf <<'EOF'
+KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
@@ -114,15 +147,21 @@ fi
 chown portfolio:portfolio "$APP/server/.env" && chmod 600 "$APP/server/.env"
 (cd "$APP/server" && sudo -u portfolio "$APP/portfolio" migrate)
 
-echo "== nightly database backup, kept 14 days"
+echo "== nightly database backup, encrypted to a post-quantum age key, kept 14 days"
+# Only the public key lives here; the private key never leaves the owner's PC:
+#   age-keygen -o backup-pq.key && age-keygen -y backup-pq.key   ->  /etc/portfolio/backup.recipient
 install -d -m 700 /var/backups/portfolio
+install -d -m 755 /etc/portfolio
+[ -s /etc/portfolio/backup.recipient ] || echo "WARNING: /etc/portfolio/backup.recipient missing: backups will fail until it is there"
 cat > /usr/local/sbin/portfolio-backup <<'EOF'
-#!/bin/sh
-set -eu
-f=/var/backups/portfolio/portfolio-$(date +%F).sql.gz
-mysqldump --single-transaction --routines --no-tablespaces portfolio | gzip -9 > "$f.tmp" && mv "$f.tmp" "$f"
-chmod 600 "$f"
-find /var/backups/portfolio -name 'portfolio-*.sql.gz' -mtime +14 -delete
+#!/bin/bash
+set -euo pipefail
+umask 077
+f=/var/backups/portfolio/portfolio-$(date +%F).sql.gz.age
+mysqldump --single-transaction --routines --no-tablespaces portfolio | gzip -9 \
+  | /usr/local/bin/age -R /etc/portfolio/backup.recipient > "$f.tmp"
+mv "$f.tmp" "$f"
+find /var/backups/portfolio -name 'portfolio-*.sql.gz*' -mtime +14 -delete
 EOF
 chmod 700 /usr/local/sbin/portfolio-backup
 echo '17 3 * * * root /usr/local/sbin/portfolio-backup' > /etc/cron.d/portfolio-backup

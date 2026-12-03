@@ -15,7 +15,8 @@ path = "src/main.rs"
 default = ["native-tls"]
 # TLS for SMTP: the OS stack (Schannel on Windows), or rustls for portable Linux builds
 native-tls = ["lettre/tokio1-native-tls"]
-rustls = ["lettre/tokio1-rustls-tls"]
+# rustls on aws-lc-rs: X25519MLKEM768 first (the ring provider has no ML-KEM)
+rustls = ["lettre/tokio1-rustls", "lettre/aws-lc-rs", "lettre/webpki-roots"]
 
 [dependencies]
 contact-guard = { path = "../crates/contact-guard", features = ["serde", "lettre"] }

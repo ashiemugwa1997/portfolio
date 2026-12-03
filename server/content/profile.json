@@ -340,7 +340,7 @@
     },
     {
       "name": "This portfolio",
-      "detail": "Rust server (axum, sqlx, MySQL) behind tower-phalanx with the site held in memory, a React front end and the Ctrl+K search in WebAssembly; fuzz-tested, load-tested at 5,000+ requests a second.",
+      "detail": "Rust server (axum, sqlx, MySQL) behind tower-phalanx with the site held in memory, a React front end and the Ctrl+K search in WebAssembly; post-quantum (ML-KEM) encryption on every connection and for its backups; fuzz-tested, load-tested at 5,000+ requests a second.",
       "href": "https://github.com/ashiemugwa1997/portfolio"
     },
     {
