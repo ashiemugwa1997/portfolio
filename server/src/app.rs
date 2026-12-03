@@ -90,7 +90,7 @@ impl<S: Store> App<S> {
             .route("/api/profile", get(profile::<S>))
             .route("/api/contact", post(contact::<S>))
             .route(CSP_REPORTS, post(csp_report::<S>))
-            .route("/api/*rest", get(not_found).post(not_found))
+            .route("/api/{*rest}", get(not_found).post(not_found))
             .with_state(Arc::new(self));
 
         // each Router::layer wraps the ones before it: the last added runs first

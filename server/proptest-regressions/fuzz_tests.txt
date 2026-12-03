@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 414242abef3ab2553d504b8d2154ee880928b5ec4755609e3bd6bdc3bf1bd201 # shrinks to method = "GET", path = "/api/contact", body = [], json = false

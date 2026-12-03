@@ -4,7 +4,7 @@ use std::str::FromStr;
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use subtle::ConstantTimeEq;
 
@@ -87,7 +87,7 @@ impl Pbkdf2Hash {
     pub fn new(password: &str, iterations: u32) -> Self {
         assert!((1..=MAX_ITERATIONS).contains(&iterations), "iterations must be 1..=5,000,000");
         let mut raw = [0u8; 16];
-        getrandom::getrandom(&mut raw).expect("the operating system's random source");
+        getrandom::fill(&mut raw).expect("the operating system's random source");
         let salt: String = raw.iter().map(|b| format!("{b:02x}")).collect();
         let hash = pbkdf2_sha256(password.as_bytes(), salt.as_bytes(), iterations);
         Pbkdf2Hash { iterations, salt, hash }

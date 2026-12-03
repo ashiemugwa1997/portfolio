@@ -6,7 +6,7 @@ readme = "README.md"
 keywords = ["security", "tower", "axum", "csp", "authentication"]
 categories = ["web-programming::http-server", "authentication", "network-programming"]
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.88"
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
@@ -18,13 +18,13 @@ rate-limit = ["tower-bulwark/rate-limit", "dep:windowgate"]
 axum = ["dep:axum"]
 
 [dependencies]
-axum = { version = "0.8", default-features = false, features = ["tokio"], optional = true }
-base64 = "0.22"
-getrandom = "0.2"
-hmac = "0.12"
+axum = { version = "0.8.9", default-features = false, features = ["tokio"], optional = true }
+base64 = "0.23"
+getrandom = "0.4"
+hmac = "0.13"
 http = "1.1"
 pin-project-lite = "0.2"
-sha2 = "0.10"
+sha2 = "0.11"
 subtle = "2.6"
 tower-layer = "0.3"
 tower-service = "0.3"
@@ -33,7 +33,7 @@ tower-cross-origin = { path = "../tower-cross-origin", version = "0.1", default-
 windowgate = { path = "../windowgate", version = "0.2", optional = true }
 
 [dev-dependencies]
-axum = { version = "0.8", default-features = false }
+axum = { version = "0.8.9", default-features = false }
 proptest = { version = "1.5", default-features = false, features = ["std"] }
 tokio = { version = "1.41", features = ["macros", "rt"] }
 tower = { version = "0.5", features = ["util"] }

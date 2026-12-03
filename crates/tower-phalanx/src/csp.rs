@@ -38,7 +38,7 @@ impl CspNonce {
     pub fn as_str(&self) -> &str {
         self.0.get_or_init(|| {
             let mut bytes = [0u8; 16];
-            getrandom::getrandom(&mut bytes).expect("the operating system's random source");
+            getrandom::fill(&mut bytes).expect("the operating system's random source");
             base64::engine::general_purpose::STANDARD.encode(bytes).into_boxed_str()
         })
     }
@@ -258,7 +258,7 @@ impl ReportCollector {
         });
         let now = (self.clock)();
         let mut s = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if s.window_start.map_or(true, |w| now.saturating_duration_since(w) >= self.window) {
+        if s.window_start.is_none_or(|w| now.saturating_duration_since(w) >= self.window) {
             s.window_start = Some(now);
             s.new_in_window = 0;
         }

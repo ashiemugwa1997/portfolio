@@ -194,7 +194,7 @@ let app = Router::new()
   - `ConnectInfo<SocketAddr>` is read for the client address.
   - `axum::report_route`.
 
-The crate supports Rust 1.75. The `axum` feature needs what axum 0.8 needs. No `unsafe` code.
+The crate supports Rust 1.88 (its RustCrypto and getrandom dependencies need it). No `unsafe` code.
 
 ## Related crates
 
